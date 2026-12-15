@@ -25,6 +25,8 @@ from builtins import str
 import os.path
 import unittest
 import subprocess
+import sys
+import threading
 
 import mock
 import pyfakefs.fake_filesystem_unittest
@@ -260,9 +262,9 @@ class RqCoreTests(unittest.TestCase):
         self.rqcore.storeFrame(frame1Id, frame1)
         self.rqcore.storeFrame(frame2Id, frame2)
 
-        self.rqcore.killAllFrame("NIMBY related reason")
+        self.rqcore.killAllFrame(rqd.rqconstants.NIMBY_KILL_REASON)
 
-        self.assertEqual(frame2, self.rqcore.getFrame(frame2Id))
+        self.assertEqual([frame2Id], self.rqcore.getFrameKeys())
 
     def test_releaseCores(self):
         num_idle_cores = 10
@@ -1036,6 +1038,91 @@ class FrameAttendantThreadTests(pyfakefs.fake_filesystem_unittest.TestCase):
         rqCore.sendFrameCompleteReport.assert_called_with(
             frameInfo
         )
+
+
+@mock.patch.object(rqd.rqconstants, "RQD_BECOME_JOB_USER", False)
+@mock.patch.object(rqd.rqconstants, "OVERRIDE_NIMBY", True)
+@mock.patch.dict(os.environ, {"DISPLAY": ":0"})
+@mock.patch.dict("sys.modules", {"pynput": mock.MagicMock()})
+@mock.patch("rqd.rqnetwork.Network", autospec=True)
+@mock.patch("rqd.rqmachine.Machine", autospec=True)
+class NimbyKillTests(unittest.TestCase):
+    def test_frameKilledByUserActivityReportsNimbyKillToCuebot(self, machineMock, networkMock):
+        rqcore = rqd.rqcore.RqCore()
+        machineMock.return_value.getHostInfo.return_value = (
+            opencue_proto.report_pb2.RenderHost(name="arbitrary-host-name"))
+        self._startFrame(rqcore, "arbitrary-frame-id")
+
+        self._moveMouse()
+
+        report, = networkMock.return_value.reportRunningFrameCompletion.call_args[0]
+        self.assertEqual(286, report.exit_status)
+
+    def test_frameThatSucceedsAsUserTakesOverReportsSuccessToCuebot(
+            self, machineMock, networkMock):
+        rqcore = rqd.rqcore.RqCore()
+        machineMock.return_value.getHostInfo.return_value = (
+            opencue_proto.report_pb2.RenderHost(name="arbitrary-host-name"))
+        self._startFrame(rqcore, "arbitrary-frame-id", exitStatus=0, exitSignal=0)
+
+        self._moveMouse()
+
+        report, = networkMock.return_value.reportRunningFrameCompletion.call_args[0]
+        self.assertEqual(0, report.exit_status)
+
+    def test_frameKilledByNimbyLockReportsNimbyKillWhateverTheLockFlag(
+            self, machineMock, networkMock):
+        rqcore = rqd.rqcore.RqCore()
+        machineMock.return_value.getHostInfo.return_value = (
+            opencue_proto.report_pb2.RenderHost(name="arbitrary-host-name"))
+        self._startFrame(rqcore, "arbitrary-frame-id")
+
+        rqcore.onNimbyLock()
+
+        report, = networkMock.return_value.reportRunningFrameCompletion.call_args[0]
+        self.assertEqual(286, report.exit_status)
+
+    def test_frameThatFailsByItselfWhileNimbyLockedReportsItsExitStatus(
+            self, machineMock, networkMock):
+        rqcore = rqd.rqcore.RqCore()
+        machineMock.return_value.getHostInfo.return_value = (
+            opencue_proto.report_pb2.RenderHost(name="arbitrary-host-name"))
+        rqcore.nimby.locked = True
+        frame = rqd.rqnetwork.RunningFrame(
+            rqcore, opencue_proto.rqd_pb2.RunFrame(frame_id="arbitrary-frame-id"))
+        frame.exitStatus = 1
+
+        rqcore.sendFrameCompleteReport(frame)
+
+        report, = networkMock.return_value.reportRunningFrameCompletion.call_args[0]
+        self.assertEqual(1, report.exit_status)
+
+    def _startFrame(self, rqcore, frameId, exitStatus=1, exitSignal=9):
+        # pylint: disable=consider-using-with
+        process = subprocess.Popen(["sleep", "60"], start_new_session=True)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.kill)
+        frame = rqd.rqnetwork.RunningFrame(
+            rqcore, opencue_proto.rqd_pb2.RunFrame(frame_id=frameId, pid=process.pid))
+
+        def attend():
+            process.wait()
+            frame.exitStatus = exitStatus
+            frame.exitSignal = exitSignal
+            rqcore.sendFrameCompleteReport(frame)
+            rqcore.deleteFrame(frameId)
+
+        frame.frameAttendantThread = threading.Thread(target=attend, daemon=True)
+        rqcore.storeFrame(frameId, frame)
+        frame.frameAttendantThread.start()
+
+    def _moveMouse(self):
+        _, listenerKwargs = sys.modules["pynput"].mouse.Listener.call_args
+        onMove = listenerKwargs["on_move"]
+        user = threading.Thread(target=onMove, args=(10, 20), daemon=True)
+        user.start()
+        user.join(timeout=10)
+        self.assertFalse(user.is_alive(), "NIMBY never finished killing the frames")
 
 
 if __name__ == "__main__":

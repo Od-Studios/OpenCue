@@ -117,8 +117,34 @@ class NimbyTest(pyfakefs.fake_filesystem_unittest.TestCase):
         self.assertTrue(nimby.locked)
         self.mock_rqcore.onNimbyLock.assert_called_once()
 
+    def test_nimby_stays_locked_when_state_check_runs_during_kill(self):
+        nimby = rqd.rqnimby.Nimby(self.mock_rqcore)
+        self.mock_rqcore.onNimbyLock.side_effect = nimby._Nimby__check_state
+
+        nimby._Nimby__on_interaction()
+
+        self.assertTrue(nimby.locked)
+        self.mock_rqcore.onNimbyUnlock.assert_not_called()
+
+    def test_nimby_starts_one_kill_when_user_moves_during_kill(self):
+        nimby = rqd.rqnimby.Nimby(self.mock_rqcore)
+        self.mock_rqcore.onNimbyLock.side_effect = nimby._Nimby__on_interaction
+
+        nimby._Nimby__on_interaction()
+
+        self.mock_rqcore.onNimbyLock.assert_called_once()
+
+    def test_nimby_is_locked_while_frames_are_killed(self):
+        nimby = rqd.rqnimby.Nimby(self.mock_rqcore)
+        locked_during_kill = []
+        self.mock_rqcore.onNimbyLock.side_effect = (
+            lambda: locked_during_kill.append(nimby.locked))
+
+        nimby._Nimby__on_interaction()
+
+        self.assertEqual([True], locked_during_kill)
+
     def test_nimby_idle_detection(self):
-        """Test that idle detection unlocks host."""
         nimby = rqd.rqnimby.Nimby(self.mock_rqcore)
 
         # Set up initial state - host is locked and user is active
