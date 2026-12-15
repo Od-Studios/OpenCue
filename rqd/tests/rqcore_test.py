@@ -1047,8 +1047,6 @@ class FrameAttendantThreadTests(pyfakefs.fake_filesystem_unittest.TestCase):
 @mock.patch("rqd.rqnetwork.Network", autospec=True)
 @mock.patch("rqd.rqmachine.Machine", autospec=True)
 class NimbyKillTests(unittest.TestCase):
-    """A user taking over a desktop host kills its frames through NIMBY."""
-
     def test_frameKilledByUserActivityReportsNimbyKillToCuebot(self, machineMock, networkMock):
         rqcore = rqd.rqcore.RqCore()
         machineMock.return_value.getHostInfo.return_value = (
@@ -1100,10 +1098,6 @@ class NimbyKillTests(unittest.TestCase):
         self.assertEqual(1, report.exit_status)
 
     def _startFrame(self, rqcore, frameId, exitStatus=1, exitSignal=9):
-        """Runs a real process as the frame, with a stand-in for its attendant
-        thread that reports the frame complete when the process ends, the way
-        FrameAttendantThread does. The stand-in reports the frame's exit as
-        exitStatus and exitSignal: by default a frame that died from the kill."""
         # pylint: disable=consider-using-with
         process = subprocess.Popen(["sleep", "60"], start_new_session=True)
         self.addCleanup(process.wait)
@@ -1123,8 +1117,6 @@ class NimbyKillTests(unittest.TestCase):
         frame.frameAttendantThread.start()
 
     def _moveMouse(self):
-        """Moves the mouse through the callback NIMBY gave pynput, and waits for
-        NIMBY to finish handling it."""
         _, listenerKwargs = sys.modules["pynput"].mouse.Listener.call_args
         onMove = listenerKwargs["on_move"]
         user = threading.Thread(target=onMove, args=(10, 20), daemon=True)

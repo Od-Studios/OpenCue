@@ -301,7 +301,6 @@ class RqCore(object):
 
         while self.__cache:
             if reason == rqd.rqconstants.NIMBY_KILL_REASON:
-                # Since this is a nimby kill, ignore any frames that are ignoreNimby
                 frameKeys = [frame.frameId for frame in list(self.__cache.values()) if not frame.ignoreNimby]
             else:
                 frameKeys = list(self.__cache.keys())

@@ -112,12 +112,10 @@ MAXIMUM_LOAD = 75
 
 EXITSTATUS_FOR_FAILED_LAUNCH = 256
 EXITSTATUS_FOR_NIMBY_KILL = 286
-# Kill reason of the frames NIMBY kills. A frame killed with it reports
-# EXITSTATUS_FOR_NIMBY_KILL to Cuebot.
 NIMBY_KILL_REASON = "NIMBY Triggered"
 
 PATH_CPUINFO = "/proc/cpuinfo"
-PATH_INITTAB = "/etc/inittab"  # spinux1
+PATH_INITTAB = "/etc/inittab"
 PATH_INIT_TARGET = "/lib/systemd/system/default.target"  # rhel7
 PATH_LOADAVG = "/proc/loadavg"
 PATH_STAT = "/proc/stat"
