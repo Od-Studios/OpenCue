@@ -1060,10 +1060,23 @@ class NimbyKillTests(unittest.TestCase):
         report, = networkMock.return_value.reportRunningFrameCompletion.call_args[0]
         self.assertEqual(286, report.exit_status)
 
-    def _startFrame(self, rqcore, frameId):
+    def test_frameThatSucceedsAsUserTakesOverReportsSuccessToCuebot(
+            self, machineMock, networkMock):
+        rqcore = rqd.rqcore.RqCore()
+        machineMock.return_value.getHostInfo.return_value = (
+            opencue_proto.report_pb2.RenderHost(name="arbitrary-host-name"))
+        self._startFrame(rqcore, "arbitrary-frame-id", exitStatus=0, exitSignal=0)
+
+        self._moveMouse()
+
+        report, = networkMock.return_value.reportRunningFrameCompletion.call_args[0]
+        self.assertEqual(0, report.exit_status)
+
+    def _startFrame(self, rqcore, frameId, exitStatus=1, exitSignal=9):
         """Runs a real process as the frame, with a stand-in for its attendant
         thread that reports the frame complete when the process ends, the way
-        FrameAttendantThread does."""
+        FrameAttendantThread does. The stand-in reports the frame's exit as
+        exitStatus and exitSignal: by default a frame that died from the kill."""
         # pylint: disable=consider-using-with
         process = subprocess.Popen(["sleep", "60"], start_new_session=True)
         self.addCleanup(process.wait)
@@ -1073,8 +1086,8 @@ class NimbyKillTests(unittest.TestCase):
 
         def attend():
             process.wait()
-            frame.exitStatus = 1
-            frame.exitSignal = 9
+            frame.exitStatus = exitStatus
+            frame.exitSignal = exitSignal
             rqcore.sendFrameCompleteReport(frame)
             rqcore.deleteFrame(frameId)
 

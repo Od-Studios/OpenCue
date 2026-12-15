@@ -672,9 +672,10 @@ class RqCore(object):
             report.exit_signal = runningFrame.exitSignal
             report.run_time = int(runningFrame.runTime)
 
-            # If nimby is active, then frame must have been killed by nimby
-            # Set the exitSignal to indicate this event
-            if self.nimby.locked and not runningFrame.ignoreNimby:
+            # A frame that failed while nimby is locked was killed by nimby.
+            # Report it as such so Cuebot retries it without using up a retry.
+            # A frame that succeeded just as nimby locked still reports success.
+            if self.nimby.locked and not runningFrame.ignoreNimby and report.exit_status != 0:
                 report.exit_status = rqd.rqconstants.EXITSTATUS_FOR_NIMBY_KILL
 
             self.network.reportRunningFrameCompletion(report)
