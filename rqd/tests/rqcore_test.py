@@ -264,7 +264,7 @@ class RqCoreTests(unittest.TestCase):
 
         self.rqcore.killAllFrame(rqd.rqconstants.NIMBY_KILL_REASON)
 
-        self.assertEqual(frame2, self.rqcore.getFrame(frame2Id))
+        self.assertEqual([frame2Id], self.rqcore.getFrameKeys())
 
     def test_releaseCores(self):
         num_idle_cores = 10
