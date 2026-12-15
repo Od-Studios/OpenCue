@@ -262,7 +262,7 @@ class RqCoreTests(unittest.TestCase):
         self.rqcore.storeFrame(frame1Id, frame1)
         self.rqcore.storeFrame(frame2Id, frame2)
 
-        self.rqcore.killAllFrame("NIMBY related reason")
+        self.rqcore.killAllFrame(rqd.rqconstants.NIMBY_KILL_REASON)
 
         self.assertEqual(frame2, self.rqcore.getFrame(frame2Id))
 
@@ -1071,6 +1071,33 @@ class NimbyKillTests(unittest.TestCase):
 
         report, = networkMock.return_value.reportRunningFrameCompletion.call_args[0]
         self.assertEqual(0, report.exit_status)
+
+    def test_frameKilledByNimbyLockReportsNimbyKillWhateverTheLockFlag(
+            self, machineMock, networkMock):
+        rqcore = rqd.rqcore.RqCore()
+        machineMock.return_value.getHostInfo.return_value = (
+            opencue_proto.report_pb2.RenderHost(name="arbitrary-host-name"))
+        self._startFrame(rqcore, "arbitrary-frame-id")
+
+        rqcore.onNimbyLock()
+
+        report, = networkMock.return_value.reportRunningFrameCompletion.call_args[0]
+        self.assertEqual(286, report.exit_status)
+
+    def test_frameThatFailsByItselfWhileNimbyLockedReportsItsExitStatus(
+            self, machineMock, networkMock):
+        rqcore = rqd.rqcore.RqCore()
+        machineMock.return_value.getHostInfo.return_value = (
+            opencue_proto.report_pb2.RenderHost(name="arbitrary-host-name"))
+        rqcore.nimby.locked = True
+        frame = rqd.rqnetwork.RunningFrame(
+            rqcore, opencue_proto.rqd_pb2.RunFrame(frame_id="arbitrary-frame-id"))
+        frame.exitStatus = 1
+
+        rqcore.sendFrameCompleteReport(frame)
+
+        report, = networkMock.return_value.reportRunningFrameCompletion.call_args[0]
+        self.assertEqual(1, report.exit_status)
 
     def _startFrame(self, rqcore, frameId, exitStatus=1, exitSignal=9):
         """Runs a real process as the frame, with a stand-in for its attendant

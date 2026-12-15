@@ -300,7 +300,7 @@ class RqCore(object):
             log.warning("killAllFrame called due to: %s\n%s", reason, ",".join(self.getFrameKeys()))
 
         while self.__cache:
-            if reason.startswith("NIMBY"):
+            if reason == rqd.rqconstants.NIMBY_KILL_REASON:
                 # Since this is a nimby kill, ignore any frames that are ignoreNimby
                 frameKeys = [frame.frameId for frame in list(self.__cache.values()) if not frame.ignoreNimby]
             else:
@@ -542,7 +542,7 @@ class RqCore(object):
         """This is called by nimby when it locks the machine.
         All running frames are killed.
         A new report is sent to the cuebot."""
-        self.killAllFrame("NIMBY Triggered")
+        self.killAllFrame(rqd.rqconstants.NIMBY_KILL_REASON)
         self.sendStatusReport()
 
     def onNimbyUnlock(self, asOf=None):
@@ -672,10 +672,11 @@ class RqCore(object):
             report.exit_signal = runningFrame.exitSignal
             report.run_time = int(runningFrame.runTime)
 
-            # A frame that failed while nimby is locked was killed by nimby.
-            # Report it as such so Cuebot retries it without using up a retry.
-            # A frame that succeeded just as nimby locked still reports success.
-            if self.nimby.locked and not runningFrame.ignoreNimby and report.exit_status != 0:
+            # A frame that nimby killed and that failed reports a nimby kill, so
+            # Cuebot retries it without using up a retry. A frame that succeeded
+            # just as nimby killed it still reports success.
+            if (runningFrame.killMessage == rqd.rqconstants.NIMBY_KILL_REASON
+                    and report.exit_status != 0):
                 report.exit_status = rqd.rqconstants.EXITSTATUS_FOR_NIMBY_KILL
 
             self.network.reportRunningFrameCompletion(report)
