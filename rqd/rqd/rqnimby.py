@@ -138,10 +138,13 @@ class Nimby(threading.Thread):
 
     # pylint: disable=unused-argument
     def __on_interaction(self, *args):
-        if not self.__is_user_active:
-            self.__lock_host_for_rendering()
         self.last_activity_time = time.time()
-        self.__is_user_active = True
+        if not self.__is_user_active:
+            # Mark the user active before the lock, so the check loop cannot
+            # unlock the host while the kill runs, and a second listener
+            # thread does not start another kill.
+            self.__is_user_active = True
+            self.__lock_host_for_rendering()
 
     def __unlock_host_for_rendering(self):
         self.rq_core.onNimbyUnlock()
