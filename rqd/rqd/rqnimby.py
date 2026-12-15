@@ -150,8 +150,6 @@ class Nimby(threading.Thread):
             "Nimby: Unlocked host for rendering")
 
     def __lock_host_for_rendering(self):
-        # Lock before killing: launchFrame reads this flag to refuse frames
-        # Cuebot books while the kill runs.
         self.locked = True
         self.rq_core.onNimbyLock()
         log.warning("Nimby: User activity detected")

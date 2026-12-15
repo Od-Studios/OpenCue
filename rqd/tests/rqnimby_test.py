@@ -134,6 +134,16 @@ class NimbyTest(pyfakefs.fake_filesystem_unittest.TestCase):
 
         self.mock_rqcore.onNimbyLock.assert_called_once()
 
+    def test_nimby_is_locked_while_frames_are_killed(self):
+        nimby = rqd.rqnimby.Nimby(self.mock_rqcore)
+        locked_during_kill = []
+        self.mock_rqcore.onNimbyLock.side_effect = (
+            lambda: locked_during_kill.append(nimby.locked))
+
+        nimby._Nimby__on_interaction()
+
+        self.assertEqual([True], locked_during_kill)
+
     def test_nimby_idle_detection(self):
         nimby = rqd.rqnimby.Nimby(self.mock_rqcore)
 
