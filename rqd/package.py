@@ -11,9 +11,12 @@ description = """
 
 variants = [["platform-linux", "arch-x86_64", "os-Rocky-9"]]
 
-build_requires = ["cmake-3", "python-3.11"]
+# The generated *_pb2 / *_pb2_grpc modules refuse to import on a grpcio or
+# protobuf runtime older than the grpcio_tools that generated them, so the
+# runtime floors below must follow the grpcio_tools version.
+build_requires = ["cmake-3", "python-3.11", "grpcio_tools-1.83.1"]
 
-requires = ["python-3.11", "loguru"]
+requires = ["python-3.11", "loguru", "grpcio-1.83.1+<2", "protobuf-7.35.1+<8", "psutil-7"]
 
 tools = ["rqd"]
 
