@@ -1,6 +1,6 @@
 name = "rqd"
 
-version = "1.4.15"
+version = "1.4.16"
 
 authors = ["Open Cue"]
 

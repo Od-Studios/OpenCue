@@ -1125,5 +1125,42 @@ class NimbyKillTests(unittest.TestCase):
         self.assertFalse(user.is_alive(), "NIMBY never finished killing the frames")
 
 
+@mock.patch.object(rqd.rqconstants, "MINIMUM_IDLE", 0)
+@mock.patch.object(rqd.rqconstants, "CHECK_INTERVAL_LOCKED", 0.01)
+@mock.patch.object(rqd.rqconstants, "OVERRIDE_NIMBY", True)
+@mock.patch.dict(os.environ, {"DISPLAY": ":0"})
+@mock.patch.dict("sys.modules", {"pynput": mock.MagicMock()})
+@mock.patch("rqd.rqnetwork.Network", autospec=True)
+@mock.patch("rqd.rqmachine.Machine", autospec=True)
+class NimbyUnlockTests(unittest.TestCase):
+    def test_hostUnlockedByIdleUserReportsItIsUnlockedToCuebot(self, machineMock, networkMock):
+        rqcore = rqd.rqcore.RqCore()
+        machine = machineMock.return_value
+        machine.isNimbySafeToRunJobs.return_value = True
+        # Like the real Machine, every host report carries NIMBY's lock flag
+        # as it is when the report is built.
+        machine.getHostReport.side_effect = lambda: opencue_proto.report_pb2.HostReport(
+            host=opencue_proto.report_pb2.RenderHost(nimby_locked=rqcore.nimby.locked))
+        _, listenerKwargs = sys.modules["pynput"].mouse.Listener.call_args
+        listenerKwargs["on_move"](10, 20)
+        # Capture reports only from here on, so the lock report the mouse move
+        # just sent is left out and the first one captured is the unlock's.
+        unlockReports = []
+        unlockReported = threading.Event()
+
+        def reportStatus(report):
+            unlockReports.append(report)
+            unlockReported.set()
+
+        networkMock.return_value.reportStatus.side_effect = reportStatus
+
+        rqcore.nimby.start()
+        self.addCleanup(rqcore.nimby.join, 10)
+        self.addCleanup(rqcore.nimby.stop)
+
+        self.assertTrue(unlockReported.wait(timeout=10), "NIMBY never unlocked the host")
+        self.assertFalse(unlockReports[0].host.nimby_locked)
+
+
 if __name__ == "__main__":
     unittest.main()

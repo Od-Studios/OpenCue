@@ -144,8 +144,8 @@ class Nimby(threading.Thread):
             self.__lock_host_for_rendering()
 
     def __unlock_host_for_rendering(self):
-        self.rq_core.onNimbyUnlock()
         self.locked = False
+        self.rq_core.onNimbyUnlock()
         log.warning(
             "Nimby: Unlocked host for rendering")
 
