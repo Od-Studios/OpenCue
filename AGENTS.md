@@ -276,31 +276,9 @@ config_file = os.path.join(config_dir, "config.yaml")
 
 ### 6. Documentation Standards
 
-**Docstring Format:**
+Comments and docstrings follow od-home:
 
-```python
-def submit_job(outline: outline.Outline,
-               show: str,
-               shot: str = None) -> job_pb2.Job:
-    """Submit a job to the OpenCue system.
-
-    Args:
-        outline: The PyOutline outline defining the job structure
-        show: The show name for job organization
-        shot: Optional shot name for additional categorization
-
-    Returns:
-        A protobuf Job object representing the submitted job
-
-    Raises:
-        JobSubmissionError: If job submission fails
-
-    Example:
-        >>> outline = outline.Outline('my_job')
-        >>> job = submit_job(outline, 'test_show')
-        >>> print(f"Submitted job {job.name}")
-    """
-```
+@../od-home/docs/CODING_STANDARDS.md
 
 **README Structure:**
 
