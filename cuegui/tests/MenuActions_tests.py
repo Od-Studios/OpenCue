@@ -1784,6 +1784,7 @@ CACHE = "/jobs/x/products/geo/cache/v001/bgeo.sc/cache.####.bgeo.sc"
 IFDS = "/jobs/x/temp/ifd/beauty/v001/ifd/beauty.####.ifd"
 
 
+@mock.patch('opencue.cuebot.Cuebot.getStub', new=mock.Mock())
 @mock.patch('qtpy.QtWidgets.QMessageBox')
 @mock.patch('cuegui.MenuActions._rvEnvironment', new=mock.Mock(return_value={'RV': '1'}))
 @mock.patch('cuegui.MenuActions.subprocess.Popen')
