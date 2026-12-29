@@ -241,51 +241,7 @@ du -sh _site
 
 ## Deployment
 
-### GitHub Pages Deployment
-
-Documentation is automatically deployed via GitHub Actions:
-
-1. **Trigger:** Push to `master` branch
-2. **Workflow:** `.github/workflows/docs.yml`
-3. **Build environment:** Ubuntu with Ruby 3.x
-4. **Deployment target:** GitHub Pages
-5. **URL:** `https://docs.opencue.io` (redirected from `https://academysoftwarefoundation.github.io/OpenCue`)
-
-### Deploying Documentation in Your Fork
-
-For developers contributing to the OpenCue project who want to validate the OpenCue documentation in their fork of https://github.com/AcademySoftwareFoundation/OpenCue, follow these steps:
-
-1. **Enable GitHub Pages in your fork:**
-   - Go to Settings -> Pages
-   - In Build and deployment -> Source, select GitHub Actions
-
-2. **Configure Actions permissions:**
-   - Go to Settings -> Actions -> General
-   - Under Actions permissions, select "Allow all actions and reusable workflows"
-   - Under Workflow permissions, select "Read and write permissions"
-
-3. **Trigger the documentation deployment:**
-   - Go to the Actions tab
-   - Find the "Deploy Documentation" workflow and either re-run it or manually trigger it to publish your docs
-   - Your documentation will be available at `https://[your-username].github.io/OpenCue`
-   - Note: In your fork, you may need to update `baseurl` in `_config.yml` to `/OpenCue` for GitHub Pages
-
-### Build Process
-
-1. Install Ruby dependencies with Bundler
-2. Run Jekyll build with production settings
-3. Generate search index and optimized assets
-4. Deploy to GitHub Pages with proper baseurl
-5. Invalidate CDN cache for immediate updates
-
-### Environment Variables
-
-Key configuration for deployment:
-```yaml
-# _config.yml
-baseurl: ""                                    # Empty for root domain hosting
-url: "https://docs.opencue.io"                # Production domain
-```
+This fork doesn't publish its documentation. Upstream's is at https://docs.opencue.io/.
 
 ## Contributing
 
