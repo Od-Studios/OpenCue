@@ -1799,7 +1799,7 @@ class PreviewInRvTests(unittest.TestCase):
 
     def played(self, popen):
         """The sequence RV was started with, or None if it wasn't."""
-        return popen.call_args.args[0][1] if popen.called else None
+        return popen.call_args[0][0][1] if popen.called else None
 
     def preview_job(self, layers, depends=()):
         self.job = _job(layers, depends)
@@ -1807,7 +1807,7 @@ class PreviewInRvTests(unittest.TestCase):
 
     def offered(self, get_item):
         """The outputs the Select Output Path dialog listed, in order, or None if it wasn't shown."""
-        return get_item.call_args.args[3] if get_item.called else None
+        return get_item.call_args[0][3] if get_item.called else None
 
     @mock.patch('qtpy.QtWidgets.QInputDialog.getItem')
     def test_a_job_with_one_playable_output_plays_it_without_asking(self, get_item, popen, _box):
