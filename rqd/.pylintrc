@@ -99,6 +99,9 @@ enable=
 # --disable=W"
 
 disable=
+    missing-param-doc,
+    missing-raises-doc,
+    missing-type-doc,
     attribute-defined-outside-init,
     invalid-name,
     missing-docstring,
