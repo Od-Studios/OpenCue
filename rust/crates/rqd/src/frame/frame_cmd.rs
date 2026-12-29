@@ -131,7 +131,11 @@ impl FrameCmdBuilder {
         )
         .map_err(|e| miette!("Failed to set entrypoint file permissions: {}", e))?;
 
-        self.cmd = Command::new(&self.entrypoint_file_path);
+        // Executing the script directly can fail with "Text file busy" (ETXTBSY): a frame that
+        // another thread is launching inherits this file's write descriptor until its own exec.
+        // The shell only opens the script for reading, so it isn't affected.
+        self.cmd = Command::new(&self.shell);
+        self.cmd.arg(&self.entrypoint_file_path);
         Ok((&mut self.cmd, script.clone()))
     }
 

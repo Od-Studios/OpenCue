@@ -55,13 +55,13 @@ public class JobLogUtilTests extends AbstractTransactionalJUnit4SpringContextTes
 
     @Test
     public void testGetJobLogDirDefault() {
-        assertEquals(logRootDefault + "/show/shot/logs",
+        assertEquals(logRootDefault + "/show/data/farm/logs/shot",
                 jobLogUtil.getJobLogDir("show", "shot", "someUndefinedOs"));
     }
 
     @Test
     public void testGetJobLogDirSomeOs() {
-        assertEquals(logRootSomeOs + "/show/shot/logs",
+        assertEquals(logRootSomeOs + "/show/data/farm/logs/shot",
                 jobLogUtil.getJobLogDir("show", "shot", "some_os"));
     }
 
@@ -73,7 +73,7 @@ public class JobLogUtilTests extends AbstractTransactionalJUnit4SpringContextTes
         jobDetail.showName = "show";
         jobDetail.shot = "shot";
         jobDetail.os = "someUndefinedOs";
-        assertEquals(logRootDefault + "/show/shot/logs/name--id",
+        assertEquals(logRootDefault + "/show/data/farm/logs/shot/name--id",
                 jobLogUtil.getJobLogPath(jobDetail));
     }
 
@@ -85,7 +85,7 @@ public class JobLogUtilTests extends AbstractTransactionalJUnit4SpringContextTes
         jobDetail.showName = "show";
         jobDetail.shot = "shot";
         jobDetail.os = "some_os";
-        assertEquals(logRootSomeOs + "/show/shot/logs/name--id",
+        assertEquals(logRootSomeOs + "/show/data/farm/logs/shot/name--id",
                 jobLogUtil.getJobLogPath(jobDetail));
     }
 }
